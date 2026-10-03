@@ -1,6 +1,6 @@
 # HomeLab-Network-Security
 
-I built this lab to put what I'm learning from my CIS coursework and certification studies into practice. I learn best hands-on, so every concept I study, from VLANs to firewall rules to intrusion detection, gets built, broken, and fixed here.
+I built this lab to put what I'm learning from my CIS coursework and certification studies into practice. I learn best hands-on, so I build, break, and fix every concept I study here, from VLANs to firewall rules to intrusion detection.
 
 ## Hardware
 
