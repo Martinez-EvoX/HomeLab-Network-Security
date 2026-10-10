@@ -45,4 +45,83 @@ This is what makes segmentation effective. The VLANs separate the traffic, and t
 
 See [Firewall Rules](rules.md) for the rules applied to each VLAN.
 
+# Switch VLANs
+
+This page covers the switch side of my VLAN setup on a Cisco Catalyst 3750 stack. pfSense routes between VLANs and enforces the firewall rules, but the switch decides which VLAN each device lands on.
+
+The switch uses two types of ports:
+
+- **Access ports** carry one VLAN and connect to a single device, like a PC or the camera hub. The device doesn't know VLANs exist; the switch assigns it based on the port.
+- **Trunk ports** carry multiple VLANs over one cable, tagging each frame (802.1Q) so the other end knows which VLAN it belongs to. My trunks connect the switch to pfSense and to the U6 access point.
+
+Unused ports are placed in a dead VLAN (999, UNUSED-BLACKHOLE) and shut down, so plugging an unknown device into an empty port gives it no network access.
+
+## Starting Point
+
+Before adding the new VLANs, I checked the switch's current state with `show interfaces trunk` and `show interfaces status`.
+
+![vlan 999](image.png)
+
+- **Fa2/0/1** is the 802.1Q trunk to pfSense. It only allowed VLANs 1 and 20, so the new VLANs (5 and 10) couldn't reach the switch yet.
+- **Fa1/0/2** connects the U6 access point as an access port on VLAN 1. Every wireless device landed on the main LAN regardless of which Wi-Fi network it joined.
+- **Fa1/0/14** connects the Reolink camera hub as an access port on VLAN 20.
+- **All unused ports** are shut down and assigned to VLAN 999 (UNUSED-BLACKHOLE), so an unknown device plugged into an empty port gets no network access.
+
+The switch runs IOS 12.2(55)SE12, the final release for the Catalyst 3750.
+
+## Configuration Changes
+
+### 1. Create VLANs 5 and 10
+
+```
+vlan 5
+ name TRUSTED
+vlan 10
+ name DEVICES
+```
+
+The switch needs to know a VLAN exists before it can carry its traffic. The names match the pfSense interfaces, so it's clear which VLAN is which on both devices.
+
+### 2. Allow the new VLANs on the pfSense trunk
+
+```
+interface Fa2/0/1
+ description TRUNK-TO-PFSENSE
+ switchport trunk allowed vlan add 5,10
+```
+
+The trunk to pfSense only allowed VLANs 1 and 20. I used `add` instead of replacing the list, because `switchport trunk allowed vlan 5,10` would have removed VLANs 1 and 20 and cut off both the main LAN and the cameras.
+
+### 3. Convert the access point port to a trunk
+
+```
+interface Fa1/0/2
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 1
+ switchport trunk allowed vlan 1,5,10,20
+```
+
+The U6 AP was on an access port, so every wireless device landed on VLAN 1 no matter which Wi-Fi network it joined. As a trunk, the AP can place each Wi-Fi network (SSID) on its own VLAN. The native VLAN stays at 1 so the AP's own management traffic remains untagged and reachable during the transition.
+
+![Switch configuration commands](image.png)
+
+## Checkpoint
+
+At this stage, the requirements have been met:
+
+- [x] **pfSense** lists TRUSTED and DEVICES under Interfaces → Assignments, each with its own gateway.
+- [x] **The switch** carries the new VLANs on both trunks. `show interfaces trunk` shows VLANs 1, 5, 10, and 20 allowed on Fa2/0/1 (pfSense) and Fa1/0/2 (access point).
+- [x] **A device on VLAN 10** receives an address in the 10.0.x.x–200 range, with 10.0.x.x as its gateway.
+- [x] **A device on VLAN 5** receives an address but has no access to anything yet, because TRUSTED has no firewall rules. This is expected and confirms default deny is working.
+- [x] **No existing devices were affected.** Everything on VLAN 1 still works normally.
+
+If a device doesn't get an address, check that its switch port or Wi-Fi network is assigned to the right VLAN and that the trunk allows that VLAN.
+
+## Summary
+
+At this point, VLANs 5 (TRUSTED) and 10 (DEVICES) exist in pfSense with their own gateways and DHCP pools, alongside the existing VLAN 20 (CAMERAS). Each VLAN is its own isolated network, but by default it can't reach anything. pfSense blocks all traffic on a new interface until a rule allows it.
+
+The next step is writing the firewall rules that decide what each VLAN can reach: internet access for everyone, management access only from TRUSTED, and no access between DEVICES, CAMERAS, and TRUSTED.
+
 Next: [DHCP setup](dhcp.md) → [Firewall rules](rules.md)
