@@ -8,6 +8,21 @@ pfSense controls what each VLAN is allowed to reach. Every new VLAN interface bl
 
 Rules are checked **top to bottom**, and the **first match wins**. Once traffic matches a rule, pfSense stops checking. This means block rules for internal networks must sit **above** the general "allow internet" rule, or they'll never be reached.
 
+## TRUSTED (VLAN 5)
+
+| # | Action | Source | Destination | Port | Purpose |
+|---|--------|--------|-------------|------|---------|
+| 1 | Pass | Trusted_Admins | This Firewall | 443 | Admin access to the web GUI |
+| 2 | Block | TRUSTED subnets | This Firewall | 80–443 | Non-admin devices blocked from the web GUI |
+| 3 | Pass | TRUSTED subnets | This Firewall | 53 | DNS through pfSense |
+| 4 | Pass | TRUSTED subnets | Any | Any | Full outbound access for lab management |
+
+TRUSTED is my admin network, so it has broader access than any other VLAN: it can reach the switch, Proxmox, and the access point for management. Even here, only devices in the Trusted_Admins alias can reach the pfSense web GUI.
+
+Rule 4 allows any destination, which technically includes the firewall. Because pfSense stops at the first match, a non-admin device trying to reach the GUI hits rule 2 first and is blocked before rule 4 is evaluated.
+
+![trusted-firewall-rules](image-1.png)
+
 ## DEVICES (VLAN 10)
 
 ### Step 1: Temporary allow-all (testing)
@@ -24,22 +39,27 @@ This rule is intentionally too permissive. It also lets DEVICES reach my other V
 
 ### Step 2: Lock it down
 
-<!-- Block rules added above the allow rule: DEVICES → TRUSTED, DEVICES → CAMERAS -->
-
-## LAN (Main Network)
-
 | # | Action | Source | Destination | Port | Purpose |
 |---|--------|--------|-------------|------|---------|
-| 1 | Pass | LAN subnets | Any | CF_Alt_Ports | Discord/Cloudflare fallback ports |
-| 2 | Pass | Trusted_Admins | This Firewall | 443 | Admin access to the web GUI |
-| 3 | Block | LAN subnets | This Firewall | 80–443 | Everyone else blocked from the web GUI |
-| 4 | Pass | LAN subnets | This Firewall | 53 | DNS through pfSense |
-| 5 | Pass | LAN subnets | Any | Web_Ports | Web browsing |
-| 6 | Pass | LAN subnets | Any | 1024–65535 (UDP) | Voice chat, gaming |
-| 7 | Block | LAN subnets | Any | Any | Default deny (logged) |
+| 1 | Pass | DEVICES subnets | This Firewall | 53 | DNS through pfSense |
+| 2 | Block | DEVICES subnets | This Firewall | Any | No access to the firewall itself |
+| 3 | Block | DEVICES subnets | Private_Nets | Any | No access to any internal network |
+| 4 | Pass | DEVICES subnets | Any | Any | Internet access |
 
-Instead of allowing all outbound traffic, the LAN uses **egress filtering**: only the traffic devices actually need is allowed out, and everything else hits a logged default-deny rule at the bottom. If a device is compromised, this limits what it can connect to, and the logs show what it tried to reach.
+The temporary allow-all rule was replaced with these. A single block rule using the Private_Nets alias (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) covers every internal network at once, including any VLANs added later, so a compromised family device can reach the internet but nothing inside the house.
 
-Management access is restricted with the **Trusted_Admins** alias. Only devices in that alias can reach the pfSense web GUI. Rule 3 blocks everyone else, and because rules are evaluated top to bottom, the admin allow rule must sit above it.
+![device-firewall-rules](image-1.png)
 
-![LAN firewall rules](images/rules-lan.png)
+
+
+
+
+
+
+
+
+
+
+
+![mistake(s) 1 the rules mixup](image.png) ---> Correctred, switched the rules so I can't get locked out
+![mistake(s) 2 gabbing the wrong IP address](image.png)  ---> Corrected and grabbed the correct IP Address

@@ -124,4 +124,6 @@ At this point, VLANs 5 (TRUSTED) and 10 (DEVICES) exist in pfSense with their ow
 
 The next step is writing the firewall rules that decide what each VLAN can reach: internet access for everyone, management access only from TRUSTED, and no access between DEVICES, CAMERAS, and TRUSTED.
 
-Next: [DHCP setup](dhcp.md) → [Firewall rules](rules.md)
+See [Firewall Rules](../firewall/rules.md) for the rules applied to each VLAN.
+
+Next: [DHCP setup](../firewall/dhcp.md) → [Firewall rules](../firewall/rules.md)
