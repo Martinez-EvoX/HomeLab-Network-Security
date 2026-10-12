@@ -104,7 +104,40 @@ interface Fa1/0/2
 
 The U6 AP was on an access port, so every wireless device landed on VLAN 1 no matter which Wi-Fi network it joined. As a trunk, the AP can place each Wi-Fi network (SSID) on its own VLAN. The native VLAN stays at 1 so the AP's own management traffic remains untagged and reachable during the transition.
 
-![Switch configuration commands](image.png)
+![vlan-switch-cmds](image.png)
+
+# Wireless (UniFi)
+
+The Ubiquiti U6+ access point extends the VLANs to Wi-Fi. The AP doesn't route anything; it tags each SSID's traffic with a VLAN ID and sends it to the switch, and pfSense handles routing, DHCP, and firewall rules.
+
+## Network to SSID Mapping
+
+| SSID | UniFi Network | VLAN | Purpose |
+|------|---------------|------|---------|
+| Main SSID | Default (untagged) | 1 | Original Wi-Fi on LAN (to be migrated) |
+| Devices SSID | DEVICES | 10 | Family phones and laptops |
+
+## Creating a VLAN Network in UniFi
+1. Settings → Networks → New Virtual Network
+2. Router: **Third-party Gateway** (pfSense is the router)
+3. VLAN ID: **10**
+
+![UniFi-DEVICES-network](image.png)
+
+## Creating the SSID
+1. Settings → WiFi → Create New
+2. Network: **DEVICES**
+3. Security: WPA2/WPA3
+
+## Problems & Fixes
+
+![phone-connected-without-internet](image.png)
+
+- Symptom: Phone on 10.0.10.11 showed "Connected without internet."
+- First issue: the phone had a leftover static gateway of 10.0.0.1 (LAN), which isn't reachable from the 10.0.10.0/24 subnet. Fixing it didn't restore internet.
+- Root cause: No SSID was mapped to VLAN 10. The only Wi-Fi network was on UniFi's untagged Default network (LAN), so the phone's traffic landed on the LAN segment instead of VLAN 10 and never reached pfSense's DEVICES interface. This is why the DEVICES rules showed 0/0 B and nothing from 10.0.10.x appeared in the firewall log.
+- Moved the main PC's port (Fa1/0/1) to VLAN 5 over an SSH session from that same PC. The session dropped mid-change, so `write memory` had to be run again after reconnecting.
+- Lesson: Make port changes from a device on a different port (the ThinkPad on Fa1/0/13 was the backup), and always confirm the change was saved.
 
 ## Checkpoint
 
