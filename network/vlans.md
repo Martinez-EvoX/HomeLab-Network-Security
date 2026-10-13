@@ -132,6 +132,7 @@ The Ubiquiti U6+ access point extends the VLANs to Wi-Fi. The AP doesn't route a
 ## Problems & Fixes
 
 ![phone-connected-without-internet](image.png)
+![mistake(s) 2 gabbing the wrong IP address](image.png)  ---> Corrected and grabbed the correct IP Address
 
 - Symptom: Phone on 10.0.10.11 showed "Connected without internet."
 - First issue: the phone had a leftover static gateway of 10.0.0.1 (LAN), which isn't reachable from the 10.0.10.0/24 subnet. Fixing it didn't restore internet.
@@ -141,12 +142,12 @@ The Ubiquiti U6+ access point extends the VLANs to Wi-Fi. The AP doesn't route a
 
 ## Checkpoint
 
-At this stage, the requirements have been met:
+At this stage, the following was verified:
 
-- [x] **pfSense** lists TRUSTED and DEVICES under Interfaces → Assignments, each with its own gateway.
+- [x] **pfSense** lists TRUSTED and DEVICES under Interfaces → Assignments, each with its own gateway (10.0.5.1 and 10.0.10.1).
 - [x] **The switch** carries the new VLANs on both trunks. `show interfaces trunk` shows VLANs 1, 5, 10, and 20 allowed on Fa2/0/1 (pfSense) and Fa1/0/2 (access point).
-- [x] **A device on VLAN 10** receives an address in the 10.0.x.x–200 range, with 10.0.x.x as its gateway.
-- [x] **A device on VLAN 5** receives an address but has no access to anything yet, because TRUSTED has no firewall rules. This is expected and confirms default deny is working.
+- [x] **A device on VLAN 10** receives an address in 10.0.10.x with 10.0.10.1 as its gateway. Wi-Fi clients only reach VLAN 10 once an SSID is mapped to it; see [Wireless](wireless.md).
+- [x] **A device on VLAN 5** receives an address in 10.0.5.x but can't reach anything yet, because TRUSTED has no firewall rules. This is expected and confirms default deny is working.
 - [x] **No existing devices were affected.** Everything on VLAN 1 still works normally.
 
 If a device doesn't get an address, check that its switch port or Wi-Fi network is assigned to the right VLAN and that the trunk allows that VLAN.
