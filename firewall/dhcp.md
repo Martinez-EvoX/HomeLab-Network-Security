@@ -36,7 +36,7 @@ Every VLAN follows the same plan, so an address tells me what kind of device it 
 
 The gateway and DNS are both pfSense. Devices send DNS lookups to the firewall instead of an outside server, so lookups stay visible in pfSense and follow the firewall rules.
 
-![DEVICES DHCP pool](image.png)
+![DHCP-DEVICES-pool](image.png)
 
 ## Static Mappings
 
@@ -54,7 +54,7 @@ Mappings sit below the pool (.2–.99), and the pool starts at .100, so the two 
 
 **A note on phones:** Most phones use a private (randomized) MAC address per Wi-Fi network. Mappings still work as long as the phone's private address is set to *fixed* rather than *rotating*. Otherwise the MAC changes and the phone falls back to a pool address.
 
-![Devices static mappings](image-1.png)
+![Devices-static-mappings](image-1.png)
 
 ## Setting Up a DHCP Server
 

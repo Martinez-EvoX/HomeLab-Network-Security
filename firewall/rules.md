@@ -38,7 +38,7 @@ LAN is the original network and now holds only infrastructure: the switch, acces
 
 LAN used to have a rule letting my main PC reach the web GUI. After the main PC moved to TRUSTED, I disabled that rule and removed its LAN address from Trusted_Admins, so admin access now comes **only** from TRUSTED.
 
-![LAN-firewall-rules](image.png)
+![firewall-LAN-rules](image.png)
 
 ## TRUSTED (VLAN 5)
 
@@ -55,7 +55,7 @@ Rule 4 allows any destination, which technically includes the firewall. Because 
 
 TRUSTED is wired-only. There's no Wi-Fi network for it, and admin work is done with Wi-Fi turned off so the admin laptop is never on two networks at once.
 
-![trusted-firewall-rules](image-1.png)
+![firewall-trusted-rules](image-1.png)
 
 ### Testing the Admin Rule
 
@@ -89,7 +89,7 @@ This rule is intentionally too permissive. It also lets DEVICES reach other VLAN
 
 The temporary allow-all rule was replaced with these. Rule 1 has to come first: devices use pfSense for DNS, and without it rule 2 would block lookups and nothing would load. Rule 2 covers every pfSense address, not just the DEVICES gateway, because "This Firewall" includes all of the firewall's interface IPs. A single block rule using the Private_Nets alias covers every internal network at once, including any VLANs added later, so a compromised family device can reach the internet but nothing inside the house.
 
-![device-firewall-rules](image-1.png)
+![firewall-device-rules](image-1.png)
 
 ### Testing the DEVICES Rules
 
@@ -104,7 +104,7 @@ Tested from a phone on the DEVICES Wi-Fi:
 
 Blocked connections time out instead of being refused. pfSense's Block action silently drops packets, so a device on DEVICES gets no response confirming anything exists at those addresses.
 
-![Blocked attempts in the firewall log](image.png)
+![firewall-blocked-attempts-logs](image.png)
 
 ## Problems & Fixes
 
@@ -128,6 +128,105 @@ Blocked connections time out instead of being refused. pfSense's Block action si
 - Cause: New rules are added at the bottom, below the default deny, so they never matched.
 - Fix: Moved both rules above the default deny.
 - Lesson: Check rule order every time a rule is added.
+
+## Firewall Rules for WireGuard
+
+WireGuard needs two rules: one on WAN to let the encrypted packets in, and one on the WireGuard interface to decide what a connected peer can reach once it's inside.
+
+### Rule 1: WAN (Let the Tunnel In)
+
+**Firewall → Rules → WAN → Add**
+
+| Field | Value |
+|---|---|
+| Action | Pass |
+| Protocol | UDP |
+| Source | Any |
+| Destination | WAN address |
+| Destination Port | 51820 |
+| Log | Enabled |
+| Description | WireGuard remote access |
+
+The source has to be "Any" because my phone's IP changes every time it moves between cell towers. That's still safe: WireGuard silently drops any packet that isn't signed by a known peer key, so scanners hitting 51820 get no response. To them the port looks closed.
+
+![firewall-WAN-rule](image.png)
+
+### Rule 2: WireGuard Interface (What the Phone Can Reach)
+
+**Firewall → Rules → WireGuard → Add**
+
+| Field | Value |
+|---|---|
+| Action | Pass |
+| Protocol | Any |
+| Source | 10.0.99.2 (Admin-Phone) |
+| Destination | Any |
+| Description | Admin-Phone full access (TEMP) |
+
+This rule is intentionally wide open. I'm following the same "test first, then lock down" approach I used for the DEVICES VLAN, so I could confirm the tunnel itself works before narrowing what the phone is allowed to reach.
+
+![firewall-wireguard-rule](image.png)
+
+## WireGuard (Remote Access Peers)
+
+Each VPN device gets only what it needs. I split peers into two groups using aliases: **who** is connecting (source) and **where** they're allowed to go (destination).
+
+### Aliases
+
+| Alias | Type | Members | Purpose |
+|---|---|---|---|
+| VPN_Admins | Host | 10.0.99.3 (ThinkPad) | Devices allowed to manage the network |
+| VPN_Viewers | Host | 10.0.99.2 (phone) | Devices that can only view cameras |
+| Camera_Hosts | Host | 10.0.20.5 (camera hub) | Camera destination |
+| Mgmt_Hosts | Host | Switch, Proxmox, UniFi controller | Management destinations |
+| Mgmt_Ports | Port | 22, 8006, 8443 | SSH, Proxmox, UniFi |
+
+### Rules
+
+| # | Action | Protocol | Source | Destination | Port | Purpose |
+|---|---|---|---|---|---|---|
+| 1 | Pass | TCP/UDP | 10.0.99.0/24 | This Firewall | 53 | DNS for all VPN peers |
+| 2 | Pass | Any | 10.0.99.0/24 | Camera_Hosts | Any | Cameras for all VPN peers |
+| 3 | Pass | TCP | VPN_Admins | This Firewall | 443 | pfSense admin |
+| 4 | Pass (logged) | TCP | VPN_Admins | Mgmt_Hosts | Mgmt_Ports | Switch, Proxmox, UniFi admin |
+| 5 | Block (logged) | Any | Any | Any | Any | Everything else |
+
+Rule 1 is required. The VPN tells devices to use pfSense for DNS, so without it they lose internet the moment the tunnel connects.
+
+The original "full access (TEMP)" rule was disabled after testing and then deleted. It was only there to confirm the tunnel worked before I locked it down.
+
+## Testing
+
+I turned off Wi-Fi so the phone was only on cellular (5G) and outside my network, then turned the tunnel on. Testing on home Wi-Fi would prove nothing, because the phone is already inside the network.
+
+| Test | Result |
+|---|---|
+| WAN firewall log | Green pass entry from my cellular IP → WAN:51820 (UDP), matched by "WireGuard remote access" |
+| Phone: Latest handshake | A few seconds ago ✅ |
+| Phone: Transfer | rx ~10.9 KiB / tx ~10.2 KiB, so traffic is flowing both ways ✅ |
+| Browse to `https://10.0.99.1` | pfSense login page loaded over 5G ✅ |
+
+The firewall log also showed why this is safer than a port forward. In the same minute my tunnel connected, the default deny rule dropped scans from multiple internet hosts against Telnet (23), 8081, and random high ports. 51820 was the only port that passed, and only my phone's key could use it.
+
+![firewall-WAN-log](image.png)
+![wireguard-handshake](image.png)
+
+> **Update:** After testing, this rule was disabled and replaced with role-based least-privilege rules. See [Locking It Down](#locking-it-down-least-privilege).
+
+### Problems & Fixes (Testing)
+
+**pfSense didn't load in the DuckDuckGo browser**
+With a working handshake, the pfSense page still wouldn't load. The handshake and transfer counters proved the tunnel was fine, so the problem was the app, not the network. The DuckDuckGo browser is strict with private IPs and self-signed certificates. The same address loaded in a standard browser.
+Note: DuckDuckGo's App Tracking Protection runs as an Android VPN, and Android only allows one VPN at a time. If it's on, it will knock WireGuard off.
+
+**Lesson:** Check each layer in order. A logged WAN pass means the packet arrived. A handshake means the keys match. Transfer in both directions means routing works. Only after all three pass is it time to blame the application.
+
+## Next Steps
+
+- [ ] Replace the TEMP rule with least-privilege rules (cameras, plus deciding whether admin access is allowed over VPN)
+- [ ] Delete the old camera port forward and confirm it's closed from outside
+- [ ] Add peers for family devices (cameras only)
+- [ ] Move cameras to the CAMERAS VLAN (20)
 
 **Mistakes**
 ![mistake(s) 1 the rules mixup](image.png) ---> Correctred, switched the rules so I can't get locked out
