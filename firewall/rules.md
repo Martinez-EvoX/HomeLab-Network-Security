@@ -57,6 +57,24 @@ TRUSTED is wired-only. There's no Wi-Fi network for it, and admin work is done w
 
 ![firewall-trusted-rules](image-1.png)
 
+## CAMERAS (VLAN 20)
+
+The camera hub (10.0.20.5) is the least trusted device on the network, so it gets the tightest rules: it can use pfSense for DNS and time, and reach the internet, but it can't touch the firewall or any other VLAN.
+
+| # | Action | Protocol | Source | Destination | Port | Purpose |
+|---|---|---|---|---|---|---|
+| 1 | Pass | TCP/UDP | CAMERAS subnets | This Firewall | 53 | DNS |
+| 2 | Pass | UDP | CAMERAS subnets | This Firewall | 123 | NTP (correct timestamps on recordings) |
+| 3 | Block (logged) | Any | CAMERAS subnets | This Firewall | Any | No access to pfSense |
+| 4 | Block (logged) | Any | CAMERAS subnets | Private_Nets | Any | No access to other VLANs |
+| 5 | Pass | Any | CAMERAS subnets | Any | Any | Internet (vendor cloud for push alerts) |
+
+**Why internet access stays on:** The cameras exist to alert me when someone approaches the house. The vendor's push notifications go through its cloud, so fully blocking the internet would kill the alerts. I accepted that trade-off and focused on the bigger risk: a compromised camera reaching my other devices. Rules 3–4 prevent that.
+
+**Hardening on the hub itself:** I disabled unused services (RTMP, HTTP, HTTPS, RTSP), leaving only port 9000 for app access. UPnP is disabled on pfSense, so no device can open inbound ports on its own.
+
+![CAMERAS rules](firewall-cameras-rules.png)   ?!!
+
 ### Testing the Admin Rule
 
 | Test | ThinkPad IP | Result |
@@ -221,12 +239,24 @@ Note: DuckDuckGo's App Tracking Protection runs as an Android VPN, and Android o
 
 **Lesson:** Check each layer in order. A logged WAN pass means the packet arrived. A handshake means the keys match. Transfer in both directions means routing works. Only after all three pass is it time to blame the application.
 
-## Next Steps
+### Verification (Firewall Logs)
 
-- [ ] Replace the TEMP rule with least-privilege rules (cameras, plus deciding whether admin access is allowed over VPN)
-- [ ] Delete the old camera port forward and confirm it's closed from outside
-- [ ] Add peers for family devices (cameras only)
-- [ ] Move cameras to the CAMERAS VLAN (20)
+I confirmed the roles with real traffic from cellular, using the log filtered to the tunnel interface:
+
+| Source | Destination | Rule | Result |
+|---|---|---|---|
+| 10.0.99.3 (ThinkPad) | 10.0.0.5:8443 (UniFi) | VPN → management | ✅ Allowed and logged |
+| 10.0.99.2 (phone) | 10.0.99.1:443 (pfSense) | Block all other VPN traffic | ❌ Blocked |
+| 10.0.99.2 (phone) | 10.0.0.3:8006 (Proxmox) | Block all other VPN traffic | ❌ Blocked |
+
+The phone's blocked attempts repeat every second because a Block rule drops packets silently. The phone never gets a rejection, so it keeps retrying until it times out.
+
+![VPN admin allowed](wireguard-log-allowed.png)  ?!!
+![VPN viewer blocked](wireguard-log-blocked.png) ?!!
+
+### Investigating Unexpected Traffic
+
+After isolating the camera VLAN, the logs showed the camera hub sending UDP to my own public IP, blocked by "Block access to firewall". It wasn't an attack. The vendor's cloud was trying to set up a direct P2P connection to my phone, which was on home Wi-Fi behind the same public IP (a NAT hairpin). pfSense treats its WAN address as part of "This Firewall", so the rule dropped it, and the app fell back to the vendor's relay. I left it blocked.
 
 **Mistakes**
 ![mistake(s) 1 the rules mixup](image.png) ---> Correctred, switched the rules so I can't get locked out
