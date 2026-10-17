@@ -57,24 +57,6 @@ TRUSTED is wired-only. There's no Wi-Fi network for it, and admin work is done w
 
 ![firewall-trusted-rules](image-1.png)
 
-## CAMERAS (VLAN 20)
-
-The camera hub (10.0.20.5) is the least trusted device on the network, so it gets the tightest rules: it can use pfSense for DNS and time, and reach the internet, but it can't touch the firewall or any other VLAN.
-
-| # | Action | Protocol | Source | Destination | Port | Purpose |
-|---|---|---|---|---|---|---|
-| 1 | Pass | TCP/UDP | CAMERAS subnets | This Firewall | 53 | DNS |
-| 2 | Pass | UDP | CAMERAS subnets | This Firewall | 123 | NTP (correct timestamps on recordings) |
-| 3 | Block (logged) | Any | CAMERAS subnets | This Firewall | Any | No access to pfSense |
-| 4 | Block (logged) | Any | CAMERAS subnets | Private_Nets | Any | No access to other VLANs |
-| 5 | Pass | Any | CAMERAS subnets | Any | Any | Internet (vendor cloud for push alerts) |
-
-**Why internet access stays on:** The cameras exist to alert me when someone approaches the house. The vendor's push notifications go through its cloud, so fully blocking the internet would kill the alerts. I accepted that trade-off and focused on the bigger risk: a compromised camera reaching my other devices. Rules 3–4 prevent that.
-
-**Hardening on the hub itself:** I disabled unused services (RTMP, HTTP, HTTPS, RTSP), leaving only port 9000 for app access. UPnP is disabled on pfSense, so no device can open inbound ports on its own.
-
-![CAMERAS rules](firewall-cameras-rules.png)   ?!!
-
 ### Testing the Admin Rule
 
 | Test | ThinkPad IP | Result |
@@ -123,6 +105,24 @@ Tested from a phone on the DEVICES Wi-Fi:
 Blocked connections time out instead of being refused. pfSense's Block action silently drops packets, so a device on DEVICES gets no response confirming anything exists at those addresses.
 
 ![firewall-blocked-attempts-logs](image.png)
+
+## CAMERAS (VLAN 20)
+
+The camera hub (10.0.20.5) is the least trusted device on the network, so it gets the tightest rules: it can use pfSense for DNS and time, and reach the internet, but it can't touch the firewall or any other VLAN.
+
+| # | Action | Protocol | Source | Destination | Port | Purpose |
+|---|---|---|---|---|---|---|
+| 1 | Pass | TCP/UDP | CAMERAS subnets | This Firewall | 53 | DNS |
+| 2 | Pass | UDP | CAMERAS subnets | This Firewall | 123 | NTP (correct timestamps on recordings) |
+| 3 | Block (logged) | Any | CAMERAS subnets | This Firewall | Any | No access to pfSense |
+| 4 | Block (logged) | Any | CAMERAS subnets | Private_Nets | Any | No access to other VLANs |
+| 5 | Pass | Any | CAMERAS subnets | Any | Any | Internet (vendor cloud for push alerts) |
+
+**Why internet access stays on:** The cameras exist to alert me when someone approaches the house. The vendor's push notifications go through its cloud, so fully blocking the internet would kill the alerts. I accepted that trade-off and focused on the bigger risk: a compromised camera reaching my other devices. Rules 3–4 prevent that.
+
+**Hardening on the hub itself:** I disabled unused services (RTMP, HTTP, HTTPS, RTSP), leaving only port 9000 for app access. UPnP is disabled on pfSense, so no device can open inbound ports on its own.
+
+![CAMERAS rules](firewall-cameras-rules.png)   ?!!
 
 ## Problems & Fixes
 
@@ -227,6 +227,7 @@ I turned off Wi-Fi so the phone was only on cellular (5G) and outside my network
 The firewall log also showed why this is safer than a port forward. In the same minute my tunnel connected, the default deny rule dropped scans from multiple internet hosts against Telnet (23), 8081, and random high ports. 51820 was the only port that passed, and only my phone's key could use it.
 
 ![firewall-WAN-log](image.png)
+
 ![wireguard-handshake](image.png)
 
 > **Update:** After testing, this rule was disabled and replaced with role-based least-privilege rules. See [Locking It Down](#locking-it-down-least-privilege).
