@@ -16,10 +16,6 @@ Before this, every device (family phones, smart TV, cameras, lab servers) shared
 
 ## Switch Configuration
 
-[alt text](image.png)
-
-
-![VLANs on the Catalyst 3750](../diagrams/switch-vlans.png)
 
 <!-- What each VLAN/port is for, trunk ports to pfSense and the AP -->
 

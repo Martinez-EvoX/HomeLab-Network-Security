@@ -19,7 +19,7 @@ Interfaces → VLANs → Add. Parent interface: vtnet1 (LAN), tag 10, descriptio
 
 pfSense is the router for every VLAN, so each VLAN has to exist here first. The switch only separates traffic. pfSense is what routes between VLANs and enforces the firewall rules that decide what each one can reach. I created VLAN 10 on the LAN interface (vtnet1) because that's the link carrying tagged traffic to the switch.
 
-![vlan10-creation](image-1.png)     
+![vlan10-creation](vlan10-creation.png)     
 
 ### 2. Assign and configure the interface
 
@@ -27,7 +27,7 @@ Interfaces → Assignments → add VLAN 10 as DEVICES, enable it, and set a stat
 
 Creating the VLAN only defines the tag. Assigning it turns it into a usable interface. The address 10.0.x.x becomes the default gateway for every device on VLAN 10. I left the upstream gateway set to None because this is an internal network; setting one would make pfSense treat it like an internet connection.
 
-![vlan10-assign](image.png)
+![vlan10-assign](vlan10-assign.png)
 
 ### 3. Enable DHCP
 
@@ -35,7 +35,7 @@ Services → DHCP Server → DEVICES. Enabled DHCP with an address pool of 10.0.
 
 I kept the pool in the middle of the subnet on purpose. Addresses .2 – .99 are reserved for static mappings (devices that should always get the same IP), and .201 – .254 are left free for future use. Keeping reservations outside the dynamic pool prevents two devices from being assigned the same address, and makes it easy to tell at a glance which devices were placed deliberately and which connected on their own. DNS and gateway were left blank so pfSense hands out its own address for both.
 
-![vlan-dhcp-pool](image-2.png)
+![vlan-dhcp-pool](vlan-dhcp-pool.png)
 
 ## Firewall Behavior
 
@@ -43,7 +43,7 @@ Creating a VLAN doesn't open any access on its own. pfSense uses a **default den
 
 This is what makes segmentation effective. The VLANs separate the traffic, and the firewall rules decide what each VLAN is allowed to reach.
 
-See [Firewall Rules](rules.md) for the rules applied to each VLAN.
+See [Firewall Rules](../firewall/rules.md) for the rules applied to each VLAN.
 
 # Switch VLANs
 
@@ -60,7 +60,7 @@ Unused ports are placed in a dead VLAN (999, UNUSED-BLACKHOLE) and shut down, so
 
 Before adding the new VLANs, I checked the switch's current state with `show interfaces trunk` and `show interfaces status`.
 
-![vlan 999](image.png)
+![vlan-999](vlan-999.png)
 
 - **Fa2/0/1** is the 802.1Q trunk to pfSense. It only allowed VLANs 1 and 20, so the new VLANs (5 and 10) couldn't reach the switch yet.
 - **Fa1/0/2** connects the U6 access point as an access port on VLAN 1. Every wireless device landed on the main LAN regardless of which Wi-Fi network it joined.
@@ -104,7 +104,7 @@ interface Fa1/0/2
 
 The U6 AP was on an access port, so every wireless device landed on VLAN 1 no matter which Wi-Fi network it joined. As a trunk, the AP can place each Wi-Fi network (SSID) on its own VLAN. The native VLAN stays at 1 so the AP's own management traffic remains untagged and reachable during the transition.
 
-![vlan-switch-cmds](image.png)
+![vlan-switch-cmds](vlan-switch-cmds.png)
 
 # Wireless (UniFi)
 
@@ -112,17 +112,21 @@ The Ubiquiti U6+ access point extends the VLANs to Wi-Fi. The AP doesn't route a
 
 ## Network to SSID Mapping
 
-| SSID | UniFi Network | VLAN | Purpose |
-|------|---------------|------|---------|
-| Main SSID | Default (untagged) | 1 | Original Wi-Fi on LAN (to be migrated) |
-| Devices SSID | DEVICES | 10 | Family phones and laptops |
+| SSID | Network | VLAN | Security |
+|---|---|---|---|
+| Main SSID (name hidden) | DEVICES | 10 | WPA2/WPA3 |
+
+All wireless clients land on DEVICES. Admin access is wired-only (TRUSTED, VLAN 5), so no SSID maps to TRUSTED or LAN. I retired my second SSID after migrating everyone to DEVICES. Fewer SSIDs means less airtime overhead and a smaller attack surface.
+
+![unifi-ssid-mapping](unifi-ssid-mapping.png)
 
 ## Creating a VLAN Network in UniFi
 1. Settings → Networks → New Virtual Network
 2. Router: **Third-party Gateway** (pfSense is the router)
 3. VLAN ID: **10**
+4. **DHCP Guarding:** enabled, with 10.0.10.1 (pfSense) as the only trusted DHCP server. This blocks rogue DHCP servers on the VLAN. If a device starts handing out addresses, the AP drops those replies, so clients can't be pointed at a fake gateway or DNS server.
 
-![UniFi-DEVICES-network](image.png)
+![UniFi-DEVICES-network](UniFi-DEVICES-network.png)
 
 ## Creating the SSID
 1. Settings → WiFi → Create New
@@ -131,8 +135,8 @@ The Ubiquiti U6+ access point extends the VLANs to Wi-Fi. The AP doesn't route a
 
 ## Problems & Fixes
 
-![phone-connected-without-internet](image.png)
-![mistake(s) 2 gabbing the wrong IP address](image.png)  ---> Corrected and grabbed the correct IP Address
+![phone-connected-without-internet](phone-connected-without-internet.png)
+![mistake(s) 2 grabbing the wrong IP address](ip-address-mistake.png)  ---> Corrected and grabbed the correct IP Address
 
 - Symptom: Phone on 10.0.10.11 showed "Connected without internet."
 - First issue: the phone had a leftover static gateway of 10.0.0.1 (LAN), which isn't reachable from the 10.0.10.0/24 subnet. Fixing it didn't restore internet.
@@ -146,7 +150,7 @@ At this stage, the following was verified:
 
 - [x] **pfSense** lists TRUSTED and DEVICES under Interfaces → Assignments, each with its own gateway (10.0.5.1 and 10.0.10.1).
 - [x] **The switch** carries the new VLANs on both trunks. `show interfaces trunk` shows VLANs 1, 5, 10, and 20 allowed on Fa2/0/1 (pfSense) and Fa1/0/2 (access point).
-- [x] **A device on VLAN 10** receives an address in 10.0.10.x with 10.0.10.1 as its gateway. Wi-Fi clients only reach VLAN 10 once an SSID is mapped to it; see [Wireless](wireless.md).
+- [x] **A device on VLAN 10** receives an address in 10.0.10.x with 10.0.10.1 as its gateway. Wi-Fi clients only reach VLAN 10 once an SSID is mapped to it; see [Wireless](#wireless-unifi).
 - [x] **A device on VLAN 5** receives an address in 10.0.5.x but can't reach anything yet, because TRUSTED has no firewall rules. This is expected and confirms default deny is working.
 - [x] **No existing devices were affected.** Everything on VLAN 1 still works normally.
 

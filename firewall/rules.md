@@ -38,7 +38,7 @@ LAN is the original network and now holds only infrastructure: the switch, acces
 
 LAN used to have a rule letting my main PC reach the web GUI. After the main PC moved to TRUSTED, I disabled that rule and removed its LAN address from Trusted_Admins, so admin access now comes **only** from TRUSTED.
 
-![firewall-LAN-rules](image.png)
+![firewall-LAN-rules](firewall-LAN-rules.png)
 
 ## TRUSTED (VLAN 5)
 
@@ -55,7 +55,7 @@ Rule 4 allows any destination, which technically includes the firewall. Because 
 
 TRUSTED is wired-only. There's no Wi-Fi network for it, and admin work is done with Wi-Fi turned off so the admin laptop is never on two networks at once.
 
-![firewall-trusted-rules](image-1.png)
+![firewall-trusted-rules](firewall-trusted-rules.png)
 
 ### Testing the Admin Rule
 
@@ -78,6 +78,8 @@ After creating VLAN 10, devices received an IP address from DHCP but had no inte
 
 This rule is intentionally too permissive. It also lets DEVICES reach other VLANs, which will defeats the purpose of segmentation. It was only used for testing.
 
+![firewall-vlan-rules](firewall-vlan-rules.png)
+
 ### Step 2: Lock it down
 
 | # | Action | Source | Destination | Port | Purpose |
@@ -89,7 +91,7 @@ This rule is intentionally too permissive. It also lets DEVICES reach other VLAN
 
 The temporary allow-all rule was replaced with these. Rule 1 has to come first: devices use pfSense for DNS, and without it rule 2 would block lookups and nothing would load. Rule 2 covers every pfSense address, not just the DEVICES gateway, because "This Firewall" includes all of the firewall's interface IPs. A single block rule using the Private_Nets alias covers every internal network at once, including any VLANs added later, so a compromised family device can reach the internet but nothing inside the house.
 
-![firewall-device-rules](image-1.png)
+![firewall-device-rules](firewall-device-rules.png)
 
 ### Testing the DEVICES Rules
 
@@ -104,7 +106,7 @@ Tested from a phone on the DEVICES Wi-Fi:
 
 Blocked connections time out instead of being refused. pfSense's Block action silently drops packets, so a device on DEVICES gets no response confirming anything exists at those addresses.
 
-![firewall-blocked-attempts-logs](image.png)
+![firewall-blocked-attempts-logs](firewall-blocked-attempts-logs.png)
 
 ## CAMERAS (VLAN 20)
 
@@ -122,7 +124,7 @@ The camera hub (10.0.20.5) is the least trusted device on the network, so it get
 
 **Hardening on the hub itself:** I disabled unused services (RTMP, HTTP, HTTPS, RTSP), leaving only port 9000 for app access. UPnP is disabled on pfSense, so no device can open inbound ports on its own.
 
-![CAMERAS rules](firewall-cameras-rules.png)   ?!!
+![firewall-cameras-rules](firewall-cameras-rules.png)  
 
 ## Problems & Fixes
 
@@ -167,7 +169,7 @@ WireGuard needs two rules: one on WAN to let the encrypted packets in, and one o
 
 The source has to be "Any" because my phone's IP changes every time it moves between cell towers. That's still safe: WireGuard silently drops any packet that isn't signed by a known peer key, so scanners hitting 51820 get no response. To them the port looks closed.
 
-![firewall-WAN-rule](image.png)
+![firewall-WAN-rule](firewall-WAN-rule.png)
 
 ### Rule 2: WireGuard Interface (What the Phone Can Reach)
 
@@ -183,7 +185,7 @@ The source has to be "Any" because my phone's IP changes every time it moves bet
 
 This rule is intentionally wide open. I'm following the same "test first, then lock down" approach I used for the DEVICES VLAN, so I could confirm the tunnel itself works before narrowing what the phone is allowed to reach.
 
-![firewall-wireguard-rule](image.png)
+![firewall-wireguard-rule](firewall-wireguard-rule.png)
 
 ## WireGuard (Remote Access Peers)
 
@@ -226,11 +228,11 @@ I turned off Wi-Fi so the phone was only on cellular (5G) and outside my network
 
 The firewall log also showed why this is safer than a port forward. In the same minute my tunnel connected, the default deny rule dropped scans from multiple internet hosts against Telnet (23), 8081, and random high ports. 51820 was the only port that passed, and only my phone's key could use it.
 
-![firewall-WAN-log](image.png)
+![firewall-WAN-log](firewall-WAN-log.png)
 
-![wireguard-handshake](image.png)
+![wireguard-handshake](wireguard-handshake.png)
 
-> **Update:** After testing, this rule was disabled and replaced with role-based least-privilege rules. See [Locking It Down](#locking-it-down-least-privilege).
+> **Update:** After testing, this rule was disabled and replaced with role-based least-privilege rules. See [Locking It Down](wireguard.md#locking-it-down-least-privilege).
 
 ### Problems & Fixes (Testing)
 
@@ -252,15 +254,15 @@ I confirmed the roles with real traffic from cellular, using the log filtered to
 
 The phone's blocked attempts repeat every second because a Block rule drops packets silently. The phone never gets a rejection, so it keeps retrying until it times out.
 
-![VPN admin allowed](wireguard-log-allowed.png)  ?!!
-![VPN viewer blocked](wireguard-log-blocked.png) ?!!
+![firewall-log-wireguard-allowed](firewall-log-wireguard-allowed.png)
+![firewall-log-wireguard-blocked](firewall-log-wireguard-blocked.png)
 
 ### Investigating Unexpected Traffic
 
 After isolating the camera VLAN, the logs showed the camera hub sending UDP to my own public IP, blocked by "Block access to firewall". It wasn't an attack. The vendor's cloud was trying to set up a direct P2P connection to my phone, which was on home Wi-Fi behind the same public IP (a NAT hairpin). pfSense treats its WAN address as part of "This Firewall", so the rule dropped it, and the app fell back to the vendor's relay. I left it blocked.
 
 **Mistakes**
-![mistake(s) 1 the rules mixup](image.png) ---> Correctred, switched the rules so I can't get locked out
+Fix: I reordered the rules so the admin allow rule sits above the block rule, which keeps me from locking myself out of the web GUI.
 
 
 Next: [Snort IDS/IPS](snort.md)

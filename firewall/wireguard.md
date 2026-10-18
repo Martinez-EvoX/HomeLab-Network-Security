@@ -47,7 +47,7 @@ The tunnel is the server side of the VPN: pfSense listens for connections from a
 
 After saving the tunnel, WireGuard has to be turned on globally under **VPN → WireGuard → Settings → Enable WireGuard**.
 
-![WireGuard-tunnel-configuration](image.png)
+![WireGuard-tunnel-configuration](wireguard-tunnel-configuration.png)
 
 **How access is controlled:** WireGuard only answers devices whose public key has been added as a peer. Packets from anyone else are silently dropped, with no response, so to an internet scanner the port looks closed.
 
@@ -89,7 +89,7 @@ In the WireGuard app, I created a new tunnel from scratch and let the app genera
 
 Allowed IPs on pfSense means "traffic from this peer may only come from this address." Using a /32 locks this peer to one IP, so I can write firewall rules for exactly this device.
 
-![WireGuard peer](image.png)
+![WireGuard peer](wireguard-peer.png)
 
 ### Step 3: Add pfSense as the Peer on the Phone
 
@@ -105,7 +105,7 @@ On the phone, Allowed IPs means "which traffic goes through the tunnel." Setting
 
 Persistent keepalive sends a small packet every 25 seconds, so the connection stays open through cellular carrier NAT.
 
-![phone-wireguard-config](image.png)
+![phone-wireguard-config](wireguard-phone-config.png)
 
 ### Problems & Fixes
 
@@ -122,7 +122,7 @@ I thought entering the PSK in the app would replace the phone's key pair. It doe
 
 ## Firewall Rules
 
-WireGuard needs two rules: a WAN rule to let the encrypted UDP 51820 packets in, and a rule on the WireGuard interface that controls what a connected peer can reach. Both are documented with the rest of my rules in [Firewall Rules](rules.md#wan).
+WireGuard needs two rules: a WAN rule to let the encrypted UDP 51820 packets in, and a rule on the WireGuard interface that controls what a connected peer can reach. Both are documented with the rest of my rules in [Firewall Rules](rules.md#firewall-rules-for-wireguard).
 
 ## Locking It Down (Least Privilege)
 
