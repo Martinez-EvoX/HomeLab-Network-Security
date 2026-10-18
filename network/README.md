@@ -1,28 +1,43 @@
-# Network Segmentation
+# Network
 
-In this section, I break the flat LAN into separate VLANs so each group of devices gets its own network. Below is which devices go where, why, and how the Cisco switch is configured to support it.
+The physical and Layer 2 side of the lab: how traffic gets from devices to pfSense, and how it's separated into VLANs before the firewall ever sees it.
 
-## Why Segment?
+## Topology
 
-Before this, every device (family phones, smart TV, cameras, lab servers) shared one network (10.0.0.0/24). If one device was compromised, it could reach everything else. Splitting devices into VLANs limits what each group can talk to.
+Spectrum modem
+│
+pfSense (VM on Proxmox, Beelink SER5)
+│ 802.1Q trunk
+Cisco Catalyst 3750 stack (LAB-STACK01)
+├── UniFi U6+ access point (trunk)
+├── Admin PCs (VLAN 5, wired only)
+├── Camera hub (VLAN 20)
+└── Unused ports → VLAN 999, shut down
 
-## VLAN Plan
+## VLANs
 
-| VLAN | Name | Subnet | Devices |
-|------|------|--------|---------|
-| 5 | TRUSTED | 10.0.5.0/24 | Main PC, ThinkPad, management for switch, Proxmox, and AP |
-| 10 | DEVICES | 10.0.10.0/24 | Family phones and laptops, smart TV, game console |
-| 20 | CAMERAS | 10.0.20.0/24 | Reolink camera hub (live) |
+| VLAN | Name | Subnet | Purpose |
+|---|---|---|---|
+| 1 | LAN | 10.0.0.0/24 | Infrastructure: switch, AP, Proxmox, UniFi controller |
+| 5 | TRUSTED | 10.0.5.0/24 | Wired admin devices |
+| 10 | DEVICES | 10.0.10.0/24 | Family Wi-Fi (phones, laptops) |
+| 20 | CAMERAS | 10.0.20.0/24 | Camera hub, isolated |
+| 999 | UNUSED-BLACKHOLE | none | Parking VLAN for unused, shut-down ports |
 
-## Switch Configuration
+| Topic | What's Covered | Status |
+|---|---|---|
+| [VLANs](vlans.md) | Creating VLANs on the switch and pfSense, trunks, access ports | Done |
+| [Wireless](vlans.md#wireless-unifi) | UniFi VLAN network, SSID mapping, DHCP Guarding | Done |
 
+## Design Decisions
 
-<!-- What each VLAN/port is for, trunk ports to pfSense and the AP -->
-
-## Problems & Fixes
-
-<!-- Fill in as you go -->
+- **Admin is wired-only.** No SSID maps to TRUSTED, so administering the network requires a physical cable on an approved port (or the WireGuard admin peer).
+- **One SSID.** All wireless clients land on DEVICES. Fewer SSIDs means less airtime overhead and a smaller attack surface.
+- **Unused ports are dead.** Every unused switch port sits in VLAN 999 and is shut down, so plugging in an unknown device gets it nothing.
+- **DHCP Guarding on Wi-Fi.** Only pfSense is trusted to hand out addresses, which blocks rogue DHCP servers.
 
 ## What I Learned
 
-<!-- Fill in at the end -->
+- **Check Layer 2 first.** Most of my "firewall" problems were really tagging problems: an SSID on the wrong network, or a VLAN missing from a trunk.
+- **`show interfaces trunk` is the truth.** If a VLAN isn't listed as allowed on the trunk, nothing on that VLAN reaches pfSense.
+- **Don't reconfigure the port you're connected through.** Make changes from a second device, then `write memory`.
