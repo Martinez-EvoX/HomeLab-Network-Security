@@ -22,6 +22,18 @@ pfSense is the router and firewall for the whole lab. It runs as a VM on Proxmox
 
 The only port open to the internet is UDP 51820 (WireGuard), which silently ignores anyone without a valid key. There are no port forwards, and UPnP is disabled.
 
+## Admin Account Hardening
+
+pfSense ships with a default `admin` account. Since every attacker knows that username, password-guessing only requires guessing one value.
+
+1. Created a named admin account with a non-obvious username and a strong, unique password, in the **admins** group.
+2. Logged in with the new account in a private window and confirmed full admin access before touching the old one.
+3. Disabled the default `admin` account (pfSense allows disabling it, not deleting it).
+
+**Recovery:** if I'm ever locked out, the pfSense console (via the Proxmox VM console) has option 3, "Reset webConfigurator password", which re-enables the default account.
+
+This is defense in depth: the web GUI is already restricted to approved wired admin PCs and one VPN admin peer, so a stolen password alone isn't enough to reach it.
+
 ## What I Learned
 
 Building this out taught me more than reading about it did. The biggest lessons:
