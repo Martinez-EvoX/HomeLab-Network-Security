@@ -4,7 +4,8 @@
 
 ```mermaid
 flowchart TD
-    ISP["ISP Modem"] -->|WAN| NIC0
+        NET(("Internet")) --> ISP["ISP Modem"]
+    ISP -->|WAN| NIC0
 
     subgraph BEELINK["Beelink Mini PC: Proxmox VE (pve01)"]
         NIC0["nic0 → vmbr0<br/>(no host IP)"] --> PF
@@ -22,7 +23,7 @@ flowchart TD
     SW --> V20["VLAN 20: CAMERAS<br/>10.0.20.0/24<br/>Reolink Home Hub"]
     SW --> V999["VLAN 999: Unused ports<br/>(no connectivity)"]
 
-    VPN["WireGuard Peers<br/>10.0.99.0/24<br/>ThinkPad = admin · Phone = viewer"] -.->|"UDP 51820"| ISP
+        VPN["Remote WireGuard Peers<br/>10.0.99.0/24<br/>ThinkPad = admin · Phone = viewer"] -.->|"encrypted tunnel, UDP 51820"| NET
 ```
 
 ## Traffic Rules at a Glance
