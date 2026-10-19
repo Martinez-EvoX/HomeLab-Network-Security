@@ -40,10 +40,14 @@ The Oinkcode is a credential tied to my account, so it never goes in this repo o
 | Update interval | [e.g., 12 hours] | Rules are only useful if they're current |
 | Remove blocked hosts after | [fill in, or N/A] | Prevents permanent blocks from a false positive |
 
+![snort-global-settings](snort-global-settings.png)
+
 ### Interfaces
 Snort runs on **LAN** and **CAMERAS**.
 - **LAN** is the physical parent interface that carries the VLAN trunk, so Snort on LAN also sees tagged traffic from TRUSTED and DEVICES. That's why alerts from DEVICES hosts (10.0.10.x) show up under the LAN interface.
 - **CAMERAS** gets its own instance because IoT cameras are the most likely devices to be compromised.
+
+![snort-interfaces](snort-interfaces.png)
 
 | Setting | Value |
 |---|---|
@@ -76,6 +80,9 @@ Snort runs on **LAN** and **CAMERAS**.
 - **Feodo Tracker Botnet C2 IP rules**: alerts on connections to known botnet command-and-control servers.
 - **Automatic flowbit resolution** on, so rules that depend on other rules are enabled automatically.
 
+![snort-categories](snort-categories.png)
+The Snort Subscriber categories are greyed out because the IPS Policy selects those rules automatically. Only the ET Open categories are chosen by hand.
+
 ## Maintenance
 
 **Rule updates restart Snort.** During an update and package reinstall, both instances stopped for about 90 seconds. Because Snort runs in IDS mode (not inline), traffic kept flowing, but it wasn't being inspected during that gap. To handle that:
@@ -83,6 +90,8 @@ Snort runs on **LAN** and **CAMERAS**.
 - After any update, I confirm both instances (LAN and CAMERAS) show as running.
 - [Service Watchdog monitors Snort and restarts it automatically if it stops.]
 - Update every 12 hours at an off-peak time, and Snort's start/stop events are logged, so any monitoring gap during an update is recorded with exact timestamps.
+
+![snort-updates](snort-updates.png)
 
 ## Problems & Fixes
 
