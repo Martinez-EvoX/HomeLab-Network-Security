@@ -39,12 +39,21 @@ This is defense in depth: the web GUI is already restricted to approved wired ad
 Building this out taught me more than reading about it did. The biggest lessons:
 
 - **Rule order is everything.** pfSense uses first match wins, so a correct rule in the wrong spot does nothing. I had block rules sitting above allow rules, and new rules landing below the default deny, more than once. Now I check the order every time I add a rule.
+
 - **Zero hits means the traffic never arrived.** When a phone on the new VLAN had no internet, the firewall rule counters showed nothing at all. The rules weren't the problem: the Wi-Fi network wasn't tagged for that VLAN. Checking Layer 2 (tagging, trunks, SSID mapping) before the firewall saves a lot of guessing.
+
 - **Being on the admin network isn't enough.** Only specific devices in the Trusted_Admins alias can reach the firewall's web GUI, and the admin network is wired-only. I tested this by confirming the GUI was blocked before the device's address was approved and allowed after.
+
 - **Small details break things.** A DHCP reservation failed because I used the Wi-Fi MAC instead of the Ethernet MAC, then again because of a one-character typo. Comparing against the lease table found it.
+
 - **Save the config.** A switch port reverted to its old VLAN because a change was never written to memory. I also cut off my own SSH session by changing the port I was connected through. Now I make port changes from a second device and run `write memory` every time.
+
 - **Test, then lock down.** I brought each new VLAN and the VPN up with a temporary allow-all rule to prove they worked end to end, then replaced it with restrictive rules and tested each one from a real device, with the blocks confirmed in the firewall log.
+
 - **Least privilege applies to people's devices too.** My phone can only view cameras over the VPN, while one laptop holds admin access. The device most likely to be lost shouldn't have the keys to the network.
+
 - **A VPN doesn't close every path.** The cameras were still reachable through the vendor's cloud relay even with no port forwards. Isolating the camera VLAN from my other networks mattered more than blocking the cloud, which I kept for motion alerts.
+
 - **Treat exposed secrets as compromised.** When a token was shared during troubleshooting, I rotated it and verified the old one stopped working.
+
 - **Investigate before assuming an attack.** Traffic from the camera hub to my own public IP looked suspicious in the logs, but it turned out to be a harmless NAT hairpin from the vendor's P2P feature.
