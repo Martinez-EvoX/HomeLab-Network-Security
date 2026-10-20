@@ -18,9 +18,9 @@ Cisco Catalyst 3750 stack (LAB-STACK01)
 
 | VLAN | Name | Subnet | Purpose |
 |---|---|---|---|
-| 1 | LAN | 10.0.0.0/24 | Infrastructure: switch, AP, Proxmox, UniFi controller |
+| untagged | Management LAN | 10.0.0.0/24 | Infrastructure: switch, Proxmox, UniFi controller |
 | 5 | TRUSTED | 10.0.5.0/24 | Wired admin devices |
-| 10 | DEVICES | 10.0.10.0/24 | Family Wi-Fi (phones, laptops) |
+| 10 | DEVICES | 10.0.10.0/24 | Family Wi-Fi (phones, laptops) + AP management |
 | 20 | CAMERAS | 10.0.20.0/24 | Camera hub, isolated |
 | 999 | UNUSED-BLACKHOLE | none | Parking VLAN for unused, shut-down ports |
 
@@ -33,6 +33,7 @@ Cisco Catalyst 3750 stack (LAB-STACK01)
 
 - **Admin is wired-only.** No SSID maps to TRUSTED, so administering the network requires a physical cable on an approved port (or the WireGuard admin peer).
 - **One SSID.** All wireless clients land on DEVICES. Fewer SSIDs means less airtime overhead and a smaller attack surface.
+- **Management rides untagged.** The infrastructure network (switch, Proxmox, UniFi controller) is on 10.0.0.0/24 and is no longer a dedicated VLAN; it travels untagged on the trunk.
 - **Unused ports are dead.** Every unused switch port sits in VLAN 999 and is shut down, so plugging in an unknown device gets it nothing.
 - **DHCP Guarding on Wi-Fi.** Only pfSense is trusted to hand out addresses, which blocks rogue DHCP servers.
 
