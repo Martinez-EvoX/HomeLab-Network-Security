@@ -1,74 +1,63 @@
 # HomeLab-Network-Security
 
-I built this lab to put what I'm learning from my CIS coursework and certification studies into practice. I learn best hands-on, so I build, break, and fix every concept I study here, from VLANs to firewall rules to intrusion detection.
-
 ## About This Lab
 
-This is my first hands-on lab, and I'm still new to networking and security. I've made plenty of mistakes along the way: misconfigured rules, wrong IP addresses, locking myself out of a switch. I haven't hidden any of them. Every section has a **Problems & Fixes** log showing what went wrong, how I tracked it down, and what I learned. I won't always get things right the first time, but I'm always willing to dig in, test, and figure it out. That process is the point of this lab.
+This is my home network security lab, built to put into practice what I'm learning in my CIS coursework and on my own. I'm a hands-on learner, so instead of only reading about firewalls, VLANs and intrusion detection, I built a real segmented network and secured it piece by piece.
+
+This is my first hands-on lab of this kind. I'm new to a lot of this, so I'm bound to make mistakes and misconfigure things along the way. Even when I get something right, I know there's more to learn. What this repo shows is a willingness to try, break things, figure out why, and document the fix. The **Problems & Fixes** sections in each folder are the honest record of that.
 
 ## Hardware
 
-| Device | Model | Role |
-|--------|-------|------|
-| Hypervisor | Beelink SER5 Mini PC: AMD Ryzen 5 5500U (6C/12T), 16 GB DDR4, 480 GB NVMe | Proxmox VE host |
-| Switch | Cisco Catalyst 3750 (stack) | Core switching, VLAN trunking |
-| Firewall | pfSense (VM) | Routing, firewall, DHCP, DNS, IDS, VPN |
-| Wireless | Ubiquiti UniFi U6+ AP | Wi-Fi, VLAN-tagged |
-| Cameras | Reolink Argus 4 Pro (Wi-Fi) + Reolink Home Hub | Surveillance, isolated on VLAN 20 |
+| Device | Role |
+|---|---|
+| Beelink SER5 (Ryzen 5 5500U, 32 GB RAM, 480 GB NVMe) | Proxmox host |
+| Cisco Catalyst 3750 stack | 802.1Q VLAN trunking |
+| UniFi U6+ access point | Wi-Fi |
+| Reolink Argus 4 Pro + Home Hub | Security cameras |
 
 ## Software & Services
 
-- **Proxmox VE:** runs on the Beelink SER5 and hosts the lab's VMs and LXC containers, including the UniFi controller. Web login protected with two-factor authentication (TOTP).
-- **pfSense:** routes between VLANs, enforces firewall rules, and runs DHCP and DNS (forwarded to Cloudflare over TLS). The default admin account is disabled in favor of a named admin account.
-- **Snort IDS:** monitors LAN and CAMERAS traffic using paid Snort Subscriber (Talos) rules, ET Open, and Feodo Tracker botnet rules. It runs in alert mode, and I review and investigate alerts.
-- **WireGuard VPN:** the only remote access path. The only port open to the internet is UDP 51820, and it silently ignores anyone without a valid key. Peers get role-based access: viewers can only see cameras, and one admin device can reach management interfaces.
-- **Dynamic DNS:** a scheduled job keeps a DDNS hostname pointed at my home IP, so VPN clients always find it.
-- **UniFi Network controller:** self-hosted in an LXC container on Proxmox to manage the AP, with cloud access disabled to keep management local-only.
-- **Pentest VM:** Kali Linux on Hyper-V, used for finding vulnerabilities and practicing offensive security against my own network.
+- **Proxmox VE** — hypervisor running the firewall and controller
+- **pfSense** — firewall, router, DHCP, DNS
+- **Snort** — intrusion detection (IDS mode)
+- **WireGuard** — remote access VPN
+- **UniFi Network** — Wi-Fi management
 
 ## Network Layout
 
-| VLAN | Name | Subnet | Purpose |
-|------|------|--------|---------|
-| 1 | LAN | 10.0.0.0/24 | Infrastructure: switch, AP, Proxmox, UniFi controller |
-| 5 | TRUSTED | 10.0.5.0/24 | Wired-only admin workstations; management access to pfSense |
-| 10 | DEVICES | 10.0.10.0/24 | Family phones, laptops, and personal devices (Wi-Fi) |
-| 20 | CAMERAS | 10.0.20.0/24 | Camera hub. Blocked from every other VLAN; internet allowed only for motion alerts |
-| 999 | UNUSED-BLACKHOLE | none | Unused switch ports, shut down |
-| WireGuard | VPN | 10.0.99.0/24 | Remote access peers |
+| Network | Subnet | Purpose |
+|---|---|---|
+| Management LAN (untagged) | 10.0.0.0/24 | Switch, Proxmox, UniFi controller |
+| VLAN 5 — TRUSTED | 10.0.5.0/24 | Wired admin PCs |
+| VLAN 10 — DEVICES | 10.0.10.0/24 | Household Wi-Fi + AP management |
+| VLAN 20 — CAMERAS | 10.0.20.0/24 | Reolink cameras, internet-only |
+| VLAN 999 | — | Unused switch ports (no connectivity) |
+| WireGuard | 10.0.99.0/24 | Remote VPN peers |
 
 ## Security Highlights
 
-- **Segmentation:** each VLAN can only reach what it needs, enforced by tested firewall rules and confirmed in the firewall logs.
-- **Least privilege:** firewall admin access is limited to specific wired devices; my phone can only view cameras over the VPN.
-- **No port forwards, UPnP disabled:** nothing on the network can open inbound ports on its own.
-- **Intrusion detection:** paid Talos rules updated every 12 hours, with alerts investigated and documented.
-- **Hardened access:** 2FA on Proxmox, default pfSense admin disabled, exposed secrets rotated immediately.
+- **Segmented VLANs** with default-deny firewall rules between them
+- **Cameras isolated** from all private networks; internet access only for push alerts
+- **Snort IDS** monitoring LAN and CAMERAS, verified by triggering real alerts
+- **WireGuard VPN** with role-based access: admin device gets management, phone gets cameras only
+- **2FA** on Proxmox, **default admin accounts disabled** on pfSense
+- **Encrypted config backups** stored off the host
 
 ## Documentation
 
-| Topic | What's Covered | Status |
-|---|---|---|
-| [Network & VLANs](network/README.md) | Switch config, VLANs, trunks, wireless | Done |
-| [Firewall](firewall/README.md) | pfSense overview and lessons learned | Done |
-| [DHCP & DNS](firewall/dhcp.md) | Address pools, static mappings, DNS over TLS | Done |
-| [Firewall Rules](firewall/rules.md) | What each VLAN and VPN peer can reach | Done |
-| [WireGuard VPN](firewall/wireguard.md) | DDNS, remote access, role-based rules, risk assessment | Done |
-| [Snort IDS](firewall/snort.md) | Rule sets, configuration, alert investigation | Done |
-| [Proxmox](proxmox/) | Host setup, containers, 2FA | In progress |
-| [Pentest Lab](pentest-lab/) | Kali setup and testing my own network | Planned |
-| [Diagrams](diagrams/) | Network topology | Planned |
+| Section | Status |
+|---|---|
+| [Firewall](firewall/) — rules, WireGuard, Snort | Done |
+| [Network](network/) — VLANs, switch, Wi-Fi | Done |
+| [Proxmox](proxmox/) — hypervisor, VMs, 2FA, backups | Done |
+| [Diagrams](diagrams/) — network topology | Done |
+| [Pentest Lab](pentest-lab/) — ethical hacking practice | Planned |
 
 ## Skills Practiced
 
 - Network segmentation with VLANs and 802.1Q trunking
-- Firewall rule design, rule ordering, and least-privilege access
-- Remote access VPN (WireGuard) with role-based access control
-- Intrusion detection with Snort: rule selection, tuning, and alert investigation
-- Log analysis and troubleshooting (Layer 2 through application)
-- DHCP, DNS, and DNS over TLS
+- Firewall rule design (default-deny, least privilege)
+- Intrusion detection with Snort
+- VPN setup and role-based remote access
 - Virtualization with Proxmox (VMs and LXC containers)
-- Cisco switch configuration and hardening
-- Security hardening: MFA, admin account management, secrets rotation
-- Risk assessment and documenting security trade-offs
-- Linux administration and command-line tools
+- Troubleshooting and documenting real failures
