@@ -1,5 +1,6 @@
 # Network Diagrams
 
+
 ## Lab Topology
 
 ```mermaid
