@@ -9,8 +9,11 @@ Originally, every device in the house shared one flat network: family phones, a 
 Segmentation reduces that risk:
 
 - **Containment:** Each group of devices lives on its own VLAN. Firewall rules between VLANs block traffic by default, so a compromised device can't reach the others.
+
 - **Least privilege:** Each VLAN gets only the access it needs. Cameras don't need the internet, and family devices don't need access to lab management.
+
 - **Protecting management access:** The firewall, switch, hypervisor, and access point can only be managed from the TRUSTED VLAN.
+
 - **Visibility:** Traffic between VLANs passes through pfSense, where Snort can inspect it.
 
 ### 1. Create the VLAN
