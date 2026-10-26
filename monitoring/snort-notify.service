@@ -1,0 +1,12 @@
+[Unit]
+Description=Snort IDS to ntfy push notifier
+After=network-online.target rsyslog.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/snort-notify.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
