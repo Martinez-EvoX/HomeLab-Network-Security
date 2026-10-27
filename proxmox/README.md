@@ -10,12 +10,12 @@ I'm still learning Proxmox. Most of what I know so far came from setting up this
 
 | Item | Details |
 |---|---|
-| Host | Beelink mini PC |
-| CPU | AMD Ryzen 5 5500U (6 cores / 12 threads) |
-| Proxmox version | 9.2.11 (standalone node `pve01`, no cluster) |
-| RAM | 32 GB (31.11 GiB usable) |
-| Storage | 480 GB NVMe |
-| Network ports | 3 wired NICs (2 in use) + Wi-Fi (disabled) |
+| Host | Beelink EQI12 mini PC |
+| CPU | Intel Core i5-1235U (10 cores / 12 threads) |
+| Proxmox version | 9.2.21 (standalone node `pve01`, no cluster) |
+| RAM | 32 GB DDR4 |
+| Storage | 1 TB NVMe M.2 SSD |
+| Network ports | Dual LAN (WAN + LAN trunk) + Wi-Fi 6 (Wi-Fi disabled) |
 | Management address | 10.0.0.3:8006 (LAN, infrastructure VLAN) |
 | Subscription | None (free no-subscription repository) |
 

@@ -6,7 +6,7 @@ The physical and Layer 2 side of the lab: how traffic gets from devices to pfSen
 
 Spectrum modem
 │
-pfSense (VM on Proxmox, Beelink SER5)
+pfSense (VM on Proxmox, Beelink EQI12)
 │ 802.1Q trunk
 Cisco Catalyst 3750 stack (LAB-STACK01)
 ├── UniFi U6+ access point (trunk)
