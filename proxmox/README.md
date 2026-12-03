@@ -8,16 +8,16 @@ I'm still learning Proxmox. Most of what I know so far came from setting up this
 
 ## Host Hardware
 
-| Item | Details |
-|---|---|
-| Host | Beelink mini PC |
-| CPU | AMD Ryzen 5 5500U (6 cores / 12 threads) |
-| Proxmox version | 9.2.11 (standalone node `pve01`, no cluster) |
-| RAM | 32 GB (31.11 GiB usable) |
-| Storage | 480 GB NVMe |
-| Network ports | 3 wired NICs (2 in use) + Wi-Fi (disabled) |
-| Management address | 10.0.0.3:8006 (LAN, infrastructure VLAN) |
-| Subscription | None (free no-subscription repository) |
+| Component | Spec |
+| --- | --- |
+| Model | Beelink EQI12 Mini PC |
+| CPU | Intel Core i5-1235U (10 cores / 12 threads) |
+| RAM | 32 GB DDR4 |
+| Storage | 1 TB NVMe M.2 SSD |
+| Network | Dual RJ45 LAN (WAN + LAN trunk) + Wi-Fi 6 (disabled) |
+| PSU | Built-in |
+| Hypervisor | Proxmox VE (wiped the stock Windows 11 Pro) |
+| Node / Mgmt | `pve01` · 10.0.0.3 |
 
 The host is barely working: about 1% CPU, 15% RAM and 3% storage in use. There's plenty of room for a pentest lab VM later.
 
@@ -89,11 +89,3 @@ I turned on TOTP two-factor authentication for `root@pam`, so logging into the w
 - **Cause:** pfSense is my router, DHCP server, DNS server and VPN endpoint. With it off, nothing could route to the Proxmox web interface, and the tunnel had nothing to connect to.
 - **Fix:** I started the VM again locally and set pfSense to start at boot. Now I only make changes that need the firewall VM shut down while I'm physically home with console access.
 - **Note:** Proxmox reports about 100% memory use for pfSense no matter how much it gets, because there's no guest agent and FreeBSD uses free RAM for cache. I check real usage on the pfSense dashboard instead.
-
-## Future Improvements
-
-- Schedule Proxmox backups (vzdump) of the pfSense VM and UniFi container to external storage or a NAS
-- Create a non-root admin account for daily Proxmox use
-- Move the pfSense disk from IDE to VirtIO SCSI and expand it, since 8 GB is small for Snort logs
-- Expand the UniFi container disk before its database and backups fill it
-- Add a pentest lab VM (Kali + vulnerable targets) on an isolated bridge

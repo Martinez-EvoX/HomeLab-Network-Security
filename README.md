@@ -10,7 +10,7 @@ This is my first hands-on lab of this kind. I'm new to a lot of this, so I'm bou
 
 | Device | Role |
 |---|---|
-| Beelink SER5 (Ryzen 5 5500U, 32 GB RAM, 480 GB NVMe) | Proxmox host |
+| Beelink EQI12 (I5-1235U, 32 GB RAM, 1TB NVMe) | Proxmox host |
 | Cisco Catalyst 3750 stack | 802.1Q VLAN trunking |
 | UniFi U6+ access point | Wi-Fi |
 | Reolink Argus 4 Pro + Home Hub | Security cameras |

@@ -100,7 +100,7 @@ Tested from a phone on the DEVICES Wi-Fi:
 | Test | Destination | Expected | Result |
 |------|-------------|----------|--------|
 | Internet | Public website | Allowed (rule 4) | Loads |
-| Firewall GUI | 10.0.10.1:443 | Blocked (rule 2) | Blocked and logged |
+| Firewall GUI | 10.0.10.1 | Blocked (rule 2) | Blocked and logged |
 | Other VLAN gateways | 10.0.5.1 / 10.0.0.1 | Blocked (rule 2) | Blocked and logged |
 | Internal device | 10.0.0.6 (access point) | Blocked (rule 3) | Blocked and logged |
 
@@ -199,7 +199,6 @@ Each VPN device gets only what it needs. I split peers into two groups using ali
 | VPN_Viewers | Host | 10.0.99.2 (phone) | Devices that can only view cameras |
 | Camera_Hosts | Host | 10.0.20.5 (camera hub) | Camera destination |
 | Mgmt_Hosts | Host | Switch, Proxmox, UniFi controller | Management destinations |
-| Mgmt_Ports | Port | 22, 8006, 8443 | SSH, Proxmox, UniFi |
 
 ### Rules
 
