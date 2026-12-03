@@ -18,6 +18,7 @@ Snort (on pfSense) detects a threat
 → a watcher script spots the real alerts
 → sends a push notification (ntfy)
 → my phone buzzes
+![Snort alert delivered to my phone — note it's a single notification](ntfy-alert.png)
 
 
 | Component | Role |
@@ -49,6 +50,7 @@ The collector and notifier run on their own lightweight container, **not** on pf
 **The watcher (systemd service)** — a script that continuously watches the log, filters for genuine alerts, and fires the notification. Running it as a systemd service means it starts on boot, runs 24/7, and restarts itself if it ever crashes.
 
 The full script is in [`snort-notify.sh`](snort-notify.sh) and the systemd unit in [`snort-notify.service`](snort-notify.service). 
+![snort-notify running 24/7 as a systemd service](service-status.png)
 
 ## Tuning — Cutting the Noise
 
