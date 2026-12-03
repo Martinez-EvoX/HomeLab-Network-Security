@@ -10,7 +10,7 @@ This is my first hands-on lab of this kind. I'm new to a lot of this, so I'm bou
 
 | Device | Role |
 |---|---|
-| Beelink EQI12 (I5-1235U, 32 GB RAM, 1TB NVMe) | Proxmox host |
+| Beelink EQI12 (I5-1235U, 32 GB RAM, 1TB NVMe M.2 SSD) | Proxmox host |
 | Cisco Catalyst 3750 stack | 802.1Q VLAN trunking |
 | UniFi U6+ access point | Wi-Fi |
 | Reolink Argus 4 Pro + Home Hub | Security cameras |
@@ -51,7 +51,6 @@ This is my first hands-on lab of this kind. I'm new to a lot of this, so I'm bou
 | [Network](network/) — VLANs, switch, Wi-Fi | Done |
 | [Proxmox](proxmox/) — hypervisor, VMs, 2FA, backups | Done |
 | [Diagrams](diagrams/) — network topology | Done |
-| [Pentest Lab](pentest-lab/) — ethical hacking practice | Planned |
 
 ## Skills Practiced
 
